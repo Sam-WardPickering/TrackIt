@@ -30,7 +30,4 @@ export class LoginPage {
         await this.submitButton.click();
     }
 
-    async logout() {
-        await this.logoutButton.click();
-    }
 }

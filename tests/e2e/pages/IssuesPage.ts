@@ -7,6 +7,7 @@ export class IssuesPage {
     readonly issuesList: Locator;
     readonly notice: Locator;
     readonly statusFilter: Locator;
+    readonly logoutButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -15,6 +16,7 @@ export class IssuesPage {
         this.issuesList = page.getByTestId('issues-list');
         this.notice = page.getByTestId('issues-notice');
         this.statusFilter = page.getByTestId('status-filter');
+        this.logoutButton = page.getByTestId('logout');
     }
 
     async goto() {
@@ -42,5 +44,9 @@ export class IssuesPage {
 
     async deleteIssue(title: string) {
         await this.page.getByRole('button', { name: `Delete issue: ${ title }`}).click();
+    }
+
+    async logout() {
+        await this.logoutButton.click();
     }
 }
