@@ -15,12 +15,14 @@ test.describe('Session', () => {
             await expect(page).toHaveURL(/\/issues$/);
         });
 
-        test('Logging out return to the login page', async ({ page }) => {
+        test('Logging out returns to the login page', async ({ page }) => {
             const issuesPage = new IssuesPage(page);
             const loginPage = new LoginPage(page);
 
             await issuesPage.logout();
 
+            await expect(page).toHaveURL(/\/login$/);
+            await expect(loginPage.heading).toBeVisible();
         });
     });
 });
