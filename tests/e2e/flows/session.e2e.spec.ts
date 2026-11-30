@@ -22,8 +22,8 @@ test.describe('Session', () => {
 
             await issuesPage.logout();
 
-            await expect(page).toHaveURL(/\/login$/);
             await expect(loginPage.heading).toBeVisible();
+            await expect(page).toHaveURL(/\/login$/);
         });
 
         test('Refreshing the page keeps the user logged in', async ({ page }) => {            
@@ -37,6 +37,17 @@ test.describe('Session', () => {
 
             await expect(issuesPage.row(title)).toBeVisible();
             await expect(page).toHaveURL(/\/issues$/);
+        });
+
+        test('Logging out after a page refresh returns to the login page', async ({ page }) => {
+            const issuesPage = new IssuesPage(page);
+            const loginPage = new LoginPage(page);
+
+            await page.reload();
+            await issuesPage.logout();
+
+            await expect(loginPage.heading).toBeVisible();
+            await expect(page).toHaveURL(/\/login$/);
         });
     });
 });
