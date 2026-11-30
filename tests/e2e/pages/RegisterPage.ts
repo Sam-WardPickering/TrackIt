@@ -6,6 +6,7 @@ export class RegisterPage {
     readonly emailInput: Locator;
     readonly passwordInput: Locator;
     readonly submitButton: Locator;
+    readonly errorMessage: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -13,6 +14,7 @@ export class RegisterPage {
         this.emailInput = page.getByTestId('email');
         this.passwordInput = page.getByTestId('password');
         this.submitButton = page.getByTestId('register-submit');
+        this.errorMessage = page.getByTestId('register-error');
     }
 
     async goto() {
