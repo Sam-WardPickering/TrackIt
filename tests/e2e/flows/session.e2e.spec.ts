@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { IssuesPage } from '../pages/IssuesPage';
 import { users } from '../../test-data/users';
+import { uniqueTitle } from '../../helpers/issues';
 
 test.describe('Session', () => {
 
@@ -23,6 +24,19 @@ test.describe('Session', () => {
 
             await expect(page).toHaveURL(/\/login$/);
             await expect(loginPage.heading).toBeVisible();
+        });
+
+        test('Refreshing the page keeps the user logged in', async ({ page }) => {            
+            const issuesPage = new IssuesPage(page);
+            const title = uniqueTitle('refresh');
+
+            await issuesPage.createIssue(title);
+            await expect(issuesPage.row(title)).toBeVisible();
+
+            await page.reload();
+
+            await expect(issuesPage.row(title)).toBeVisible();
+            await expect(page).toHaveURL(/\/issues$/);
         });
     });
 });
