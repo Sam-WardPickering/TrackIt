@@ -50,4 +50,16 @@ test.describe('Session', () => {
             await expect(page).toHaveURL(/\/login$/);
         });
     });
+
+    test('A bad saved token sends the user to the login page', async ({ page }) => {
+        const loginPage = new LoginPage(page);
+
+        await loginPage.goto();
+        await page.evaluate(() => localStorage.setItem('trackit_token', 'not-a-real-token'));
+
+        await page.goto('/issues');
+
+        await expect(page).toHaveURL(/\/login$/);
+        await expect(loginPage.heading).toBeVisible();
+    });
 });
