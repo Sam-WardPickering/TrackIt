@@ -38,6 +38,14 @@ export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// Called when a request that carried a token is rejected with 401
+// (expired or invalid session). AuthProvider registers its logout here.
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
@@ -49,6 +57,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api${path}`, { ...options, headers });
 
   if (!res.ok) {
+    // Only a request that sent a token means "your session is dead".
+    // Login/register send no token, so a wrong password stays a normal error.
+    if (res.status === 401 && token) {
+      onUnauthorized?.();
+    }
+
     let message = `Request failed (${res.status})`;
     try {
       const body = await res.json();

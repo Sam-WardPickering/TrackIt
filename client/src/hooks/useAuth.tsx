@@ -1,5 +1,12 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import { api, setToken, clearToken, getToken, type ApiUser } from '../api/client';
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import {
+  api,
+  setToken,
+  clearToken,
+  getToken,
+  setUnauthorizedHandler,
+  type ApiUser,
+} from '../api/client';
 
 interface AuthContextValue {
   user: ApiUser | null;
@@ -34,6 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokenState(null);
     setUser(null);
   }, []);
+
+  // If the server rejects our token (expired/invalid), log out so the
+  // route guard sends the user back to /login.
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   return (
     <AuthContext.Provider
