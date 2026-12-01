@@ -7,7 +7,6 @@ export class LoginPage {
     readonly submitButton: Locator;
     readonly errorMessage: Locator;
     readonly heading:  Locator;
-    readonly logoutButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -16,7 +15,6 @@ export class LoginPage {
         this.submitButton = page.getByTestId('login-submit');
         this.errorMessage = page.getByTestId('login-error');
         this.heading = page.getByRole('heading', { name: 'Sign in to TrackIt' });
-        this.logoutButton = page.getByTestId('logout');
     
     }
 
