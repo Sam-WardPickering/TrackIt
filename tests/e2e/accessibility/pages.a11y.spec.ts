@@ -17,4 +17,16 @@ test.describe('Accessibility', () => {
 
         expect(violations).toEqual([]);
     });
+
+    test('Register page has no accessibility violations', async ({ page }) => {
+        const registerPage = new RegisterPage(page);
+
+        await registerPage.goto();
+
+        await expect(registerPage.heading).toBeVisible();
+
+        const violations = await runAxeScan(page);
+
+        expect(violations).toEqual([]);
+    });
 });

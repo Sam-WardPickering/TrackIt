@@ -7,6 +7,7 @@ export class RegisterPage {
     readonly passwordInput: Locator;
     readonly submitButton: Locator;
     readonly errorMessage: Locator;
+    readonly heading: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -15,6 +16,7 @@ export class RegisterPage {
         this.passwordInput = page.getByTestId('password');
         this.submitButton = page.getByTestId('register-submit');
         this.errorMessage = page.getByTestId('register-error');
+        this.heading = page.getByRole('heading', { name: 'Create your TrackIt account' });
     }
 
     async goto() {
