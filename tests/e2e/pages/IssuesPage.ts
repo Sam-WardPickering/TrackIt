@@ -8,7 +8,6 @@ export class IssuesPage {
     readonly notice: Locator;
     readonly statusFilter: Locator;
     readonly logoutButton: Locator;
-    readonly heading: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -18,7 +17,6 @@ export class IssuesPage {
         this.notice = page.getByTestId('issues-notice');
         this.statusFilter = page.getByTestId('status-filter');
         this.logoutButton = page.getByTestId('logout');
-        this.heading = page.getByRole('heading', { name: 'Issues', exact: true });
     }
 
     async goto() {

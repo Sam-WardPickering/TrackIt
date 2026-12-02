@@ -38,8 +38,8 @@ test.describe('Accessibility', () => {
         await loginPage.login(users.admin.email, users.admin.password);
 
         await expect(page).toHaveURL(/\/issues$/);
-        await expect(issuesPage.heading).toBeVisible();
-
+        await expect(issuesPage.issuesList).toBeVisible();
+        
         const violations = await runAxeScan(page);
 
         expect(violations).toEqual([]);
