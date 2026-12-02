@@ -29,4 +29,19 @@ test.describe('Accessibility', () => {
 
         expect(violations).toEqual([]);
     });
+
+    test('Issues page has no accessibility violations', async ({ page }) => {
+        const loginPage = new LoginPage(page);
+        const issuesPage = new IssuesPage(page);
+        
+        await loginPage.goto();
+        await loginPage.login(users.admin.email, users.admin.password);
+
+        await expect(page).toHaveURL(/\/issues$/);
+        await expect(issuesPage.heading).toBeVisible();
+
+        const violations = await runAxeScan(page);
+
+        expect(violations).toEqual([]);
+    });
 });
