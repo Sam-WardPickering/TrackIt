@@ -3,8 +3,10 @@
   --panel: #1e293b;
   --text: #e2e8f0;
   --text-muted: #94a3b8;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --link: #818cf8;
+  --link-hover: #a5b4fc;
   --border: #334155;
   --danger: #ef4444;
   --danger-hover: #dc2626;
@@ -86,8 +88,8 @@ button.btn-secondary {
 button.btn-secondary:hover { background: var(--panel); }
 
 /* Links */
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; color: var(--accent-hover); }
+a { color: var(--link); text-decoration: underline; }
+a:hover { color: var(--link-hover); }
 
 /* Error */
 .error { color: #f87171; font-size: .85rem; }
