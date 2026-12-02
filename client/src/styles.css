@@ -8,8 +8,8 @@
   --link: #818cf8;
   --link-hover: #a5b4fc;
   --border: #334155;
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -132,13 +132,13 @@ a:hover { color: var(--link-hover); }
   letter-spacing: .03em;
 }
 .badge-critical { background: #7f1d1d; color: #fca5a5; }
-.badge-high { background: #9a3412; color: #fdba74; }
+.badge-high { background: #9a3412; color: #fed7aa; }
 .badge-medium { background: #854d0e; color: #fcd34d; }
 .badge-low { background: #14532d; color: #86efac; }
 .badge-open { background: #1e3a8a; color: #93c5fd; }
 .badge-in_progress { background: #4c1d95; color: #c4b5fd; }
 .badge-resolved { background: #065f46; color: #6ee7b7; }
-.badge-closed { background: #374151; color: #9ca3af; }
+.badge-closed { background: #374151; color: #d1d5db; }
 
 /* Create issue section */
 .create-issue {
