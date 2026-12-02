@@ -5,7 +5,7 @@ import { RegisterPage } from '../pages/RegisterPage';
 import { users } from '../../test-data/users';
 import { runAxeScan } from '../../helpers/accessibility';
 
-test.describe('accessibility', () => {
+test.describe('Accessibility', () => {
     test('Login page has no accessibility violations', async ({ page }) => {
         const loginPage = new LoginPage(page);
 
