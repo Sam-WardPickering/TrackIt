@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import { authRouter } from './routes/auth.js';
 import { issuesRouter } from './routes/issues.js';
 import { usersRouter } from './routes/users.js';
@@ -14,7 +13,12 @@ import { usersRouter } from './routes/users.js';
 export function createApp() {
   const app = express();
 
-  app.use(cors());
+  // Don't advertise the framework (ZAP 10037: X-Powered-By information leak).
+  app.disable('x-powered-by');
+
+  // No CORS middleware on purpose: the browser only ever calls the API through
+  // the client's same-origin /api proxy, so no other origin needs access
+  // (ZAP 10098: a wildcard Access-Control-Allow-Origin let any site call the API).
   app.use(express.json());
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
