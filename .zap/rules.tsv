@@ -1,0 +1,2 @@
+10109	IGNORE	(Modern Web Application - informational: ZAP noting this is a single-page app; handled by enabling the AJAX spider with -j)
+10049	IGNORE	(Storable but Non-Cacheable Content - informational: no-cache responses are intended for the preview server)

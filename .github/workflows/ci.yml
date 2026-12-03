@@ -115,7 +115,7 @@ jobs:
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs
-        
+
   zap-baseline:
     name: ZAP baseline scan
     runs-on: ubuntu-latest
@@ -134,6 +134,8 @@ jobs:
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: 'http://localhost:5173'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-j'
           allow_issue_writing: false
-          fail_action: false
+          fail_action: true
           artifact_name: zap-report
