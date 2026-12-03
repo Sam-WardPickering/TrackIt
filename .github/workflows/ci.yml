@@ -115,3 +115,25 @@ jobs:
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs
+        
+  zap-baseline:
+    name: ZAP baseline scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start app with Docker Compose
+        run: docker compose up -d --build --wait
+      - name: Wait for client to be ready
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5173/login > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Client never became ready" && exit 1
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: 'http://localhost:5173'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-report
