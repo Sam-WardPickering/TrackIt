@@ -1,7 +1,7 @@
 # TrackIt Testing Guide
 
 This document maps the application's deliberate **testing seams** to the kind of
-test that should cover them. It's both a spec for your suite and a record of the
+test that should cover them. It's both a spec for the suite and a record of the
 design decisions that make each layer testable.
 
 Every seam referenced here is also flagged inline in the source with a
@@ -127,4 +127,4 @@ Scan `/login`, `/register`, and `/issues`.
 ## 7. Performance (k6, optional)
 
 The `GET /api/issues` and `POST /api/auth/login` endpoints are natural k6 targets
-for a smoke + load test, mirroring your Toolshop k6 work.
+for a smoke + load test.
