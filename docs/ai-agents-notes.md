@@ -16,3 +16,33 @@ Time taken: 10 min
 10. Change the status of an issue in list - the label UI chznges to reflect the new status. (e.g. In Progress -> Closed).
 11. Change the assignee of an issue in list - the assignee text on the issue updates to reflect the new assignee (e.g. New User 1 -> Ada Admin).
 12. Delete an issue from the list using the Delete button - the issue is deleted from the list.
+
+## Planner run 1 — issues page
+
+**Prompt:**
+> Use the playwright-test-planner agent to create a test plan for the issues page of this app. The app is running at http://localhost:5173. Use the seed test tests/e2e/seed.spec.ts. Save the plan as specs/issues.md.
+
+**Setup:** Claude Code 2.1.330 (main session Opus 5.5, planner agent runs on Sonnet), Playwright 1.65.2, manual permission mode. My notes file was not shared with the AI.
+
+**Time taken:** 4 min 47 s (plus my approval clicks)
+
+**Output:** `specs/issues.md`: 35 scenarios in 7 groups (listing, create, filter, status/reassign, delete, auth/session, accessibility)
+
+### Compared with my plan
+- Covered all 12 of my scenarios.
+- Added: title boundary tests (found the 3–120 character rule by trying it), HTML-in-title (XSS) check, API failure handling via route abort, double-submit, empty filter results, delete inside a filtered view, keyboard-only use, accessible names.
+- Its advantage came from exploring the live app; mine was written from memory.
+
+### Real defect found (#11)
+Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without trimming, and the browser `required` check only blocks a completely empty field.
+
+### Weaknesses in the plan
+1. Depends on seed data ("4 issues shown", "In Progress shows 2").
+2. Not parallel-safe (5.2 deletes every issue).
+3. Vague expected results ("two rows OR a duplicate message").
+4. Flagged that members can see Delete/Reassign, but couldn't tell it's a UX issue rather than a security hole (the API returns 403).
+5. Ignored the project structure: a new `tests/e2e/issues/` folder, no page objects.
+
+### Observations while watching
+- The planner can run arbitrary JavaScript (`browser_run_code_unsafe`, described by the tool itself as "RCE-equivalent"). I approved each use individually after reading the code.
+- Its exploration code used `waitForTimeout(500)` fixed sleeps. Check whether the generator carries this into real tests.
