@@ -58,3 +58,38 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 - Rewrote each scenario to create its own issue instead of using seed data, and made every expectation specific.
 - 2.6 now expects the correct behaviour and is marked test.fail() until finding #11 is fixed.
 - Each convention becomes a scorecard check for the generator.
+
+## Generator run 1
+
+**Prompt:**
+> Use the playwright-test-generator agent to generate tests for every scenario in specs/issues.md. Follow the "Test conventions" section in that file.
+
+**Setup:** Claude Code 2.1.339 (updated from 2.1.330 since the planner run), Playwright 1.65.2, manual mode.
+**Time taken:** 7 min 54 s. Generators ran one at a time (they share one browser).
+**Output:** 10 tests in 6 files, 393 lines, in tests/e2e/ai-generated/
+
+### Scorecard
+| Check | Result |
+| --- | --- |
+| First-run pass rate | 9/10. "Create with all fields" failed; the main Claude fixed it unasked |
+| Flakiness | 50/50 passed with --repeat-each=5 (8 workers), 25.7 s |
+| Interferes with my suite? | No. Full E2E 28/28 |
+| Right folder | ✅ |
+| Page objects | ✅ where they exist; raw locators for gaps in IssuesPage (priority, assignee, error, reassign); AI flagged the gaps itself |
+| Own data / uniqueTitle() | ✅ every test; never relies on seed data or counts |
+| Parallel-safe | ✅ only touches its own issues |
+| No waitForTimeout / networkidle | ✅ |
+| test.fail() on 2.6 | ✅ with a comment naming finding #11 |
+| Locator quality | Mostly test IDs and roles; one CSS attribute match ([data-test$="-assignee"]) |
+| Assertions | Strong: exact values, checks after reload. Weak spot: update failure only checks "an error is visible" |
+
+### Observations
+- The main Claude acted as an orchestrator: it read the app's source for test IDs and passed hints between generators. I'm grading the whole AI system, not just the generator agent.
+- Our reviewed plan said "CRITICAL" and "OPEN", but that's CSS styling; the page text is "Critical"/"Open". The AI caught a mistake our review missed.
+- Tooling quirk: the MCP server created an empty default seed at tests/api/seed.spec.ts. Deleted it: it would have broken the API CI job (no browser installed).
+- Every generated beforeEach copies my seed exactly. The seed shaped the AI's style.
+
+### Head-to-head (my 5 vs AI's 5)
+- AI more thorough per test (persistence after reload, exact values, all filter statuses); mine leaner and more journey-focused.
+- AI missed the status-change notice that my test checks.
+- AI's per-status filter checks are heavier E2E; by the pyramid they belong in API tests.
