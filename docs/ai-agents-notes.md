@@ -51,6 +51,7 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 - Already covered at lower layers: 2.1, 2.4 (unit tests cover 2/3/120/121 exactly), 3.1, 4.1, 5.1; 6.2 by my E2E.
 - Not covered anywhere: 2.6 (whitespace bug), 4.3 (reassign), 4.5 (UI on API failure), 1.3 (HTML title).
 - Blind spot: the planner only sees the UI, so it pushes everything into E2E, including rules already unit-tested. Following it blindly would produce an ice-cream-cone suite.
+- Too granular for E2E: boundary values (2/3/120/121) are rule-level detail that belongs in unit tests. E2E should prove the user journey works; lower layers prove the rules.
 ## Plan review (before generating)
 - Scoped 33 → 10 scenarios: 5 head-to-head with my existing E2E tests (2.1, 3.1, 4.1, 5.1, 6.2) and 5 new (1.3, 2.4 merged with 2.5, 2.6, 4.3, 4.5). The other 22 are listed as a backlog in the plan.
 - Added a "Test conventions" section: ai-generated folder, use page objects, own data via uniqueTitle(), parallel-safe, one outcome per expectation, no waitForTimeout/networkidle.
