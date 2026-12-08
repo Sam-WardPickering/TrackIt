@@ -82,6 +82,7 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 | test.fail() on 2.6 | ✅ with a comment naming finding #11 |
 | Locator quality | Mostly test IDs and roles; one CSS attribute match ([data-test$="-assignee"]) |
 | Assertions | Strong: exact values, checks after reload. Weak spot: update failure only checks "an error is visible" |
+| Page object reuse | ⚠️ createIssue() only takes a title, so "Create with all fields" re-implements it inline instead of extending IssuesPage. AI flagged the gap but didn't fix shared code. Better: createIssue(title, { priority, assignee }) |
 
 ### Observations
 - The main Claude acted as an orchestrator: it read the app's source for test IDs and passed hints between generators. I'm grading the whole AI system, not just the generator agent.
