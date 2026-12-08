@@ -4,59 +4,29 @@
 
 Test plan for /issues in TrackIt (React SPA, API under /api/issues). The page has a Create issue form (Title, Priority, Assignee, Add issue), a Filter by status select, and a list of issues. Each issue shows title, assignee, priority and status badges, a Change status select, a Reassign select and a Delete button. Seeded data is 4 issues: Login button misaligned on mobile (High, In Progress, Ada), Search returns stale results (Critical, In Progress, Unassigned), Typo in onboarding email (Low, Resolved, Moe), Dashboard slow to load with many issues (Medium, Closed, Ada). Users are admin and member, both with password Password123. There is no pagination, free-text search, sorting control, edit-title feature or detail view. Observed rules: title must be 3 to 120 characters, delete has no confirmation and shows "Issue #N deleted.", and the empty state reads "No issues found.". Data persists on the backend across runs, so a reset is needed for a fresh state.
 
+## Test conventions (added in review)
+
+- Place generated tests in `tests/e2e/ai-generated/`.
+- Use the existing page objects in `tests/e2e/pages/` (LoginPage, IssuesPage) instead of raw locators where a page object method exists.
+- Each test creates its own data. Use `uniqueTitle()` from `tests/helpers/issues.ts` for issue titles. Never rely on seeded issues or on how many issues exist.
+- Tests must be safe to run in parallel: never delete or modify data the test didn't create.
+- Each expectation has exactly one correct outcome.
+- Never use `waitForTimeout` or `networkidle`; use web-first assertions (`expect(...).toBeVisible()`, `toHaveText`, etc.).
+
 ## Test Scenarios
 
 ### 1. Listing and Display
 
 **Seed:** `tests/e2e/seed.spec.ts`
 
-#### 1.1. Seeded issues are listed with details
+#### 1.3. HTML in a title is rendered as plain text
 
-**File:** `tests/e2e/issues/listing.spec.ts`
-
-**Steps:**
-  1. Run the seed (log in as admin).
-    - expect: URL is /issues and the heading 'Issues' is visible
-    - expect: 4 list items are shown
-  2. Inspect each row.
-    - expect: Each row shows title, assignee (or 'Unassigned'), priority badge, status badge, Change status select, Reassign select, and Delete button
-    - expect: Values match the seed data
-
-#### 1.2. Change status options depend on current status
-
-**File:** `tests/e2e/issues/listing.spec.ts`
+**File:** `tests/e2e/ai-generated/listing.spec.ts`
 
 **Steps:**
-  1. Open the Change status select on each seeded issue.
-    - expect: In Progress offers Resolved, Open, Closed
-    - expect: Resolved offers Closed, Open
-    - expect: Closed offers only Open
-    - expect: Open offers In Progress, Closed
-    - expect: Each select has a 'Change status…' placeholder selected by default
-
-#### 1.3. Special characters and HTML in titles are rendered as text
-
-**File:** `tests/e2e/issues/listing.spec.ts`
-
-**Steps:**
-  1. Create an issue titled '<b>bold</b> & "q"'.
-    - expect: The title appears literally with no bold formatting and no injected DOM
-
-#### 1.4. Issues persist after reload
-
-**File:** `tests/e2e/issues/listing.spec.ts`
-
-**Steps:**
-  1. Create an issue, then reload the page.
-    - expect: The new issue is still listed with the same priority, status and assignee
-
-#### 1.5. Long valid title does not break layout
-
-**File:** `tests/e2e/issues/listing.spec.ts`
-
-**Steps:**
-  1. Create an issue with a 120-character title.
-    - expect: The issue is created and the row remains usable (Delete and selects visible, no horizontal page overflow)
+  1. Create an issue titled `<b>bold</b> & "q"` followed by a unique suffix from `uniqueTitle('html')`.
+    - expect: The issue's row shows the title text literally, including `<b>bold</b>`
+    - expect: The row contains no `<b>` element
 
 ### 2. Create Issue
 
@@ -64,82 +34,38 @@ Test plan for /issues in TrackIt (React SPA, API under /api/issues). The page ha
 
 #### 2.1. Create issue with all fields
 
-**File:** `tests/e2e/issues/create.spec.ts`
+**File:** `tests/e2e/ai-generated/create.spec.ts`
 
 **Steps:**
-  1. Enter title 'My new issue', set Priority to Critical, set Assignee to Moe Member, click Add issue.
-    - expect: The issue appears in the list with Moe Member, CRITICAL, OPEN
+  1. Enter a title from `uniqueTitle('create')`, set Priority to Critical, set Assignee to Moe Member, click Add issue.
+    - expect: The notice shows 'Issue created.'
+    - expect: The new issue's row shows Moe Member, CRITICAL and OPEN
     - expect: The Title field is cleared
     - expect: Priority resets to Medium
 
-#### 2.2. Create issue with defaults
+#### 2.4. Title length boundaries (3 to 120 characters)
 
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Enter only a title 'Default issue' and click Add issue.
-    - expect: The issue is created as Unassigned, MEDIUM, OPEN
-
-#### 2.3. Empty title is blocked by native validation
-
-**File:** `tests/e2e/issues/create.spec.ts`
+**File:** `tests/e2e/ai-generated/create.spec.ts`
 
 **Steps:**
-  1. Click Add issue with an empty title.
-    - expect: No request is sent, no issue is added, and the browser required-field validation shows
+  1. Submit a 2-character title 'ab'.
+    - expect: 'Validation failed' is shown and 'Issue created.' is not shown
+  2. Submit a 3-character title 'abc'.
+    - expect: The notice shows 'Issue created.'
+  3. Submit a 120-character title made by padding `uniqueTitle('max')` to exactly 120 characters.
+    - expect: The notice shows 'Issue created.' and the row is visible
+  4. Submit a 121-character title made by padding `uniqueTitle('over')` to exactly 121 characters.
+    - expect: 'Validation failed' is shown and no row with that title exists
 
-#### 2.4. Title below minimum length is rejected
+#### 2.6. Whitespace-only title is rejected (known defect, finding #11)
 
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Submit titles 'a' and 'ab'.
-    - expect: No issue is created and a 'Validation failed' message is shown (the API returns 400)
-  2. Submit 'abc'.
-    - expect: The issue is created (3 characters is the minimum)
-
-#### 2.5. Title above maximum length is rejected
-
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Submit a 120-character title.
-    - expect: The issue is created
-  2. Submit a 121-character title (and a 300-character title).
-    - expect: No issue is created and 'Validation failed' is shown
-
-#### 2.6. Whitespace-only title (known defect)
-
-**File:** `tests/e2e/issues/create.spec.ts`
+**File:** `tests/e2e/ai-generated/create.spec.ts`
 
 **Steps:**
   1. Enter three spaces as the title and click Add issue.
-    - expect: Expected: rejected with a validation message
-    - expect: Observed: a blank-titled issue is created (API returns 201)
+    - expect: 'Validation failed' is shown and 'Issue created.' is not shown
 
-#### 2.7. Every priority option can be created
-
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Create one issue each with Low, Medium, High and Critical.
-    - expect: Each row shows the correct priority badge
-
-#### 2.8. Duplicate titles are allowed
-
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Create two issues with the same title.
-    - expect: Two separate rows exist (or a clear duplicate message if the product decides otherwise)
-
-#### 2.9. Rapid double submit creates only one issue
-
-**File:** `tests/e2e/issues/create.spec.ts`
-
-**Steps:**
-  1. Fill a title and double-click Add issue.
-    - expect: Only one issue is created
+**Note:** This currently fails because of finding #11 (the server does not trim titles). Mark the test with `test.fail()` and a comment referencing finding #11.
 
 ### 3. Filtering by Status
 
@@ -147,32 +73,14 @@ Test plan for /issues in TrackIt (React SPA, API under /api/issues). The page ha
 
 #### 3.1. Filter by each status
 
-**File:** `tests/e2e/issues/filter.spec.ts`
+**File:** `tests/e2e/ai-generated/filter.spec.ts`
 
 **Steps:**
-  1. Select Open, In Progress, Resolved and Closed in turn.
-    - expect: Only issues with the selected status are shown
-    - expect: In Progress shows 2 seeded issues, Resolved 1, Closed 1
-  2. Select All.
-    - expect: All issues are shown again
-
-#### 3.2. Filter empty state
-
-**File:** `tests/e2e/issues/filter.spec.ts`
-
-**Steps:**
-  1. Select Open on a fresh seed (no Open issues).
-    - expect: The text 'No issues found.' is shown and the list is empty
-
-#### 3.3. Filter persists when status changes or an issue is created
-
-**File:** `tests/e2e/issues/filter.spec.ts`
-
-**Steps:**
-  1. Select In Progress, then change one issue to Resolved.
-    - expect: The issue disappears from the filtered view and the filter stays on In Progress
-  2. With filter Closed, create a new (Open) issue.
-    - expect: The new issue is not shown in the Closed view; switching to All or Open shows it
+  1. Create four issues with unique titles. Leave one Open, change one to In Progress, change one to In Progress then Resolved, and change one to Closed.
+  2. Filter by Open, then In Progress, then Resolved, then Closed.
+    - expect: For each filter, only this test's issue with that status is visible; this test's other three issues are not
+  3. Filter by All.
+    - expect: All four of this test's issues are visible
 
 ### 4. Status Change and Reassignment
 
@@ -180,55 +88,36 @@ Test plan for /issues in TrackIt (React SPA, API under /api/issues). The page ha
 
 #### 4.1. Change status of an issue
 
-**File:** `tests/e2e/issues/update.spec.ts`
+**File:** `tests/e2e/ai-generated/update.spec.ts`
 
 **Steps:**
-  1. On 'Login button misaligned on mobile', choose Resolved in Change status.
-    - expect: The status badge changes to RESOLVED
-    - expect: The status options update to Closed and Open
-    - expect: The change persists after reload
-
-#### 4.2. Reopen a closed issue
-
-**File:** `tests/e2e/issues/update.spec.ts`
-
-**Steps:**
-  1. On the Closed issue, choose Open.
-    - expect: Status becomes OPEN
+  1. Create an issue with a unique title, then change its status to In Progress.
+    - expect: Its status badge shows IN PROGRESS
+    - expect: Its status options become Resolved, Open and Closed
+  2. Reload the page.
+    - expect: The issue still shows IN PROGRESS
 
 #### 4.3. Reassign an issue
 
-**File:** `tests/e2e/issues/update.spec.ts`
+**File:** `tests/e2e/ai-generated/update.spec.ts`
 
 **Steps:**
-  1. Change the assignee of 'Search returns stale results' to Moe Member.
-    - expect: The assignee label changes to Moe Member and persists after reload
-  2. Change it to Unassigned.
-    - expect: The label shows 'Unassigned'
+  1. Create an issue with a unique title, then reassign it to Moe Member.
+    - expect: Its assignee shows Moe Member
+  2. Reload the page.
+    - expect: Its assignee still shows Moe Member
+  3. Reassign it to Unassigned.
+    - expect: Its assignee shows Unassigned
 
-#### 4.4. Status change and reassignment are independent
+#### 4.5. Update failure is shown to the user
 
-**File:** `tests/e2e/issues/update.spec.ts`
-
-**Steps:**
-  1. Change an issue's status and then its assignee.
-    - expect: Each change keeps the other value and the priority intact
-
-#### 4.5. Update failure handling
-
-**File:** `tests/e2e/issues/update.spec.ts`
+**File:** `tests/e2e/ai-generated/update.spec.ts`
 
 **Steps:**
-  1. Block PUT/PATCH on /api/issues/* (route abort), then change a status.
-    - expect: The UI shows an error and does not show the new status as saved
-
-#### 4.6. Stale item updated after another session deleted it
-
-**File:** `tests/e2e/issues/update.spec.ts`
-
-**Steps:**
-  1. Delete an issue through the API, then change its status in the UI.
-    - expect: A graceful error is shown with no crash
+  1. Create an issue with a unique title.
+  2. Block PATCH requests to /api/issues/* (route abort), then change its status to In Progress.
+    - expect: An error message is shown
+    - expect: Its status badge still shows OPEN
 
 ### 5. Delete Issue
 
@@ -236,92 +125,28 @@ Test plan for /issues in TrackIt (React SPA, API under /api/issues). The page ha
 
 #### 5.1. Delete an issue
 
-**File:** `tests/e2e/issues/delete.spec.ts`
+**File:** `tests/e2e/ai-generated/delete.spec.ts`
 
 **Steps:**
-  1. Click Delete on 'Typo in onboarding email'.
-    - expect: The row is removed immediately with no confirmation dialog
-    - expect: A status message such as 'Issue #N deleted.' is shown
-    - expect: The issue stays gone after reload
-
-#### 5.2. Delete all issues shows empty state
-
-**File:** `tests/e2e/issues/delete.spec.ts`
-
-**Steps:**
-  1. Delete all four seeded issues.
-    - expect: 'No issues found.' is shown and the filter and create form remain usable
-
-#### 5.3. Delete within a filtered view
-
-**File:** `tests/e2e/issues/delete.spec.ts`
-
-**Steps:**
-  1. Filter by Closed and delete the only item.
-    - expect: The empty state shows, and switching to All shows the remaining 3 issues
-
-#### 5.4. Delete API failure
-
-**File:** `tests/e2e/issues/delete.spec.ts`
-
-**Steps:**
-  1. Abort DELETE /api/issues/* and click Delete.
-    - expect: An error is displayed and the row remains
+  1. Create an issue with a unique title, then click its Delete button.
+    - expect: The notice matches 'Issue #<number> deleted.'
+    - expect: Its row is no longer in the list
+  2. Reload the page.
+    - expect: Its row is still not in the list
 
 ### 6. Auth, Roles and Session
 
 **Seed:** `tests/e2e/seed.spec.ts`
 
-#### 6.1. Unauthenticated access redirects to login
-
-**File:** `tests/e2e/issues/auth.spec.ts`
-
-**Steps:**
-  1. In a fresh context, open /issues directly.
-    - expect: The user is redirected to /login
-
 #### 6.2. Logout
 
-**File:** `tests/e2e/issues/auth.spec.ts`
+**File:** `tests/e2e/ai-generated/auth.spec.ts`
 
 **Steps:**
   1. Click Log out.
-    - expect: The user lands on /login and opening /issues redirects back to /login
+    - expect: The URL is /login
+  2. Open /issues directly.
+    - expect: The user is redirected to /login
 
-#### 6.3. Member user sees and can use the issues page
-
-**File:** `tests/e2e/issues/auth.spec.ts`
-
-**Steps:**
-  1. Log in as member@trackit.test.
-    - expect: The issues list and create form are visible
-    - expect: Observation: Delete and Reassign controls are available to the member (confirm whether this is intended)
-
-#### 6.4. Expired or invalid token
-
-**File:** `tests/e2e/issues/auth.spec.ts`
-
-**Steps:**
-  1. Corrupt the stored auth token and reload /issues.
-    - expect: The user is redirected to /login or shown an error, and no data is exposed
-
-### 7. Accessibility and Keyboard
-
-**Seed:** `tests/e2e/seed.spec.ts`
-
-#### 7.1. Form can be completed by keyboard
-
-**File:** `tests/e2e/issues/a11y.spec.ts`
-
-**Steps:**
-  1. Tab to Title, type, Tab to Priority and Assignee (use arrow keys), then press Enter on Add issue.
-    - expect: The issue is created and every control has a visible focus state
-
-#### 7.2. Controls have accessible names
-
-**File:** `tests/e2e/issues/a11y.spec.ts`
-
-**Steps:**
-  1. Inspect the accessibility tree.
-    - expect: Each row's selects and Delete button are labelled with the issue title
-    - expect: Status messages are announced (role status or alert)
+## Backlog (not generated in this run)
+1.1 Seeded issues are listed · 1.2 Status options per status · 1.4 Persist after reload · 1.5 Long title layout · 2.2 Create with defaults · 2.3 Empty title (native validation) · 2.7 Every priority · 2.8 Duplicate titles · 2.9 Double submit · 3.2 Filter empty state · 3.3 Filter persists after changes · 4.2 Reopen closed issue · 4.4 Status and assignee independent · 4.6 Update deleted issue · 5.2 Delete all → empty state · 5.3 Delete in filtered view · 5.4 Delete API failure · 6.1 Unauthenticated redirect · 6.3 Member permissions · 6.4 Invalid token · 7.1 Keyboard-only create · 7.2 Accessible names
