@@ -26,7 +26,7 @@ Time taken: 10 min
 
 **Time taken:** 4 min 47 s (plus my approval clicks)
 
-**Output:** `specs/issues.md`: 35 scenarios in 7 groups (listing, create, filter, status/reassign, delete, auth/session, accessibility)
+**Output:** `specs/issues.md`: 33 scenarios in 7 groups (listing, create, filter, status/reassign, delete, auth/session, accessibility)
 
 ### Compared with my plan
 - Covered all 12 of my scenarios.
@@ -46,3 +46,14 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 ### Observations while watching
 - The planner can run arbitrary JavaScript (`browser_run_code_unsafe`, described by the tool itself as "RCE-equivalent"). I approved each use individually after reading the code.
 - Its exploration code used `waitForTimeout(500)` fixed sleeps. Check whether the generator carries this into real tests.
+
+### Layer check (my E2E scope is deliberately small: rules live in unit/API tests)
+- Already covered at lower layers: 2.1, 2.4 (unit tests cover 2/3/120/121 exactly), 3.1, 4.1, 5.1; 6.2 by my E2E.
+- Not covered anywhere: 2.6 (whitespace bug), 4.3 (reassign), 4.5 (UI on API failure), 1.3 (HTML title).
+- Blind spot: the planner only sees the UI, so it pushes everything into E2E, including rules already unit-tested. Following it blindly would produce an ice-cream-cone suite.
+## Plan review (before generating)
+- Scoped 33 → 10 scenarios: 5 head-to-head with my existing E2E tests (2.1, 3.1, 4.1, 5.1, 6.2) and 5 new (1.3, 2.4 merged with 2.5, 2.6, 4.3, 4.5). The other 22 are listed as a backlog in the plan.
+- Added a "Test conventions" section: ai-generated folder, use page objects, own data via uniqueTitle(), parallel-safe, one outcome per expectation, no waitForTimeout/networkidle.
+- Rewrote each scenario to create its own issue instead of using seed data, and made every expectation specific.
+- 2.6 now expects the correct behaviour and is marked test.fail() until finding #11 is fixed.
+- Each convention becomes a scorecard check for the generator.
