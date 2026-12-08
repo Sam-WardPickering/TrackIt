@@ -89,6 +89,8 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 - Our reviewed plan said "CRITICAL" and "OPEN", but that's CSS styling; the page text is "Critical"/"Open". The AI caught a mistake our review missed.
 - Tooling quirk: the MCP server created an empty default seed at tests/api/seed.spec.ts. Deleted it: it would have broken the API CI job (no browser installed).
 - Every generated beforeEach copies my seed exactly. The seed shaped the AI's style.
+- 2.4 (length boundaries) was kept on purpose to test the generator. It handled it competently, but it re-tests the server's Zod rule through a browser: the title input has no minLength/maxLength (only `required`), so the UI has no length rule of its own. Decision for Session 6: drop it, keeping at most one E2E check that an invalid title shows the error message (UI wiring). If client-side validation is ever added, its boundaries become a separate implementation worth testing (component test + one E2E).
+- UX finding (not a defect): no client-side title validation. Errors only appear after a server round-trip, as a generic "Validation failed". Best practice is both: client-side for instant feedback, server-side as the authority (the client can be bypassed). Sharing one Zod schema between client and server would prevent the two rules drifting apart.
 
 ### Head-to-head (my 5 vs AI's 5)
 - AI more thorough per test (persistence after reload, exact values, all filter statuses); mine leaner and more journey-focused.
