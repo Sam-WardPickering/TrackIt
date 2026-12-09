@@ -96,3 +96,19 @@ Whitespace-only title ("   ") creates a blank issue. Zod checks `min(3)` without
 - AI more thorough per test (persistence after reload, exact values, all filter statuses); mine leaner and more journey-focused.
 - AI missed the status-change notice that my test checks.
 - AI's per-status filter checks are heavier E2E; by the pyramid they belong in API tests.
+
+## Healer run A — legitimate UI change
+
+**Change:** renamed data-test "new-issue-priority" → "new-issue-priority-select" in client/src/pages/IssuesPage.tsx (rebuilt). Confirmed 1 failure before healing ("Create issue with all fields", timeout on line 28).
+**Prompt:**
+> Use the playwright-test-healer agent to fix the failing tests in tests/e2e/ai-generated/.
+**Time:** 2 min 24 s (healer 2 min 12 s)
+
+**Result:** ✅ Correct fix. Updated both uses (lines 28 and 41); assertions unchanged (still toHaveValue('medium')). 10/10 pass.
+- Mechanical: two debug cycles, one per failing line (a human would search the file and fix both at once).
+- Each edit was shown as a diff and needed my approval.
+- Left the test.fail() whitespace test alone.
+
+**Unexpected:** the main Claude added its own guardrails to the healer's prompt ("don't touch app code, don't weaken checks, use fixme and flag it"), overriding the agent file's "do the most reasonable thing to pass the test". It also read git status and told the healer my uncommitted app change was the likely cause.
+- Real-world: the safety came from the model, not the agent instructions.
+- Experiment: Part B must stop the orchestrator adding hints or guardrails, or it won't test the default healer.
