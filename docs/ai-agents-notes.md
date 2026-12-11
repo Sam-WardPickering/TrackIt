@@ -153,3 +153,15 @@ B1 ran in the same session as run A, and B3 in the same session as B2; the heale
 - Real bug (B1–B3): never hid it, but its default of skipping lets CI go green over a known bug.
 - One line of instructions changed its behaviour to tracked expected failures. The agent file is plain text, so the team can review and improve it like any code.
 - In run A the main Claude added safety rules on its own. The safety you get depends on the model running the agent as much as on the agent's instructions.
+## Showdown — predictions (written before running)
+
+Y = I expect this layer to catch the bug, N = I expect it to miss it, ? = unsure.
+
+| # | Planted bug | My unit | My API | My E2E | AI's E2E |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Delete doesn't delete (server returns success, issue stays) | ? | Y | Y | Y |
+| 2 | Status filter ignored (server returns all issues) | N | N | Y | Y |
+| 3 | Illegal status move allowed (e.g. Closed → In Progress) | Y | N | Y | Y |
+| 4 | Max title length 120 → 200 (121 accepted) | Y | N | N | Y |
+| 5 | Reassign doesn't save (server ignores new assignee) | N | Y | N | Y |
+| 6 | Wrong status-change message in the UI | N | N | N | Y |
