@@ -165,3 +165,37 @@ Y = I expect this layer to catch the bug, N = I expect it to miss it, ? = unsure
 | 4 | Max title length 120 → 200 (121 accepted) | Y | N | N | Y |
 | 5 | Reassign doesn't save (server ignores new assignee) | N | Y | N | Y |
 | 6 | Wrong status-change message in the UI | N | N | N | Y |
+
+## Showdown — results
+
+Each bug planted on a throwaway branch (showdown-trial, deleted afterwards), app rebuilt, then all suites run. "Your E2E" = tests/e2e/flows; "AI E2E" = tests/e2e/ai-generated.
+
+| # | Planted bug | My unit | My API | My E2E | AI E2E |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Delete doesn't delete | ❌ | ❌ | ✅ | ✅ |
+| 2 | Status filter ignored | ❌ | ✅ (filter test + 4 SQL-injection tests) | ✅ | ✅ |
+| 3 | Illegal status move (Closed → In Progress) | ✅ (2 failures, 17 ms) | ❌ | ❌ | ❌ |
+| 4 | Max title 120 → 200 | ✅ (exact 121 boundary test) | ❌ | ❌ | ✅ (6.9 s) |
+| 5 | Reassign doesn't save | ❌ | ❌ | ❌ | ✅ |
+| 6 | Wrong status-change message | ❌ | ❌ | ✅ (also broke my filter test) | ❌ |
+
+**Totals:**
+- E2E vs E2E: AI 4/6, mine 3/6. The AI had 9 issues-page tests to my 4.
+- Whole suite vs AI: mine 5/6, AI 4/6.
+- Combined: 6/6. Each caught something the other missed: mine caught bugs 3 and 6, the AI's caught bug 5.
+
+**My predictions:** 16/23 correct (70%). I made them from memory, without re-reading the suites. The unit and API layers were written months earlier, so the predictions really tested my mental model of my own coverage. Where it had drifted from reality:
+- Overestimated the API layer on delete and reassign: the delete test only checks the 204 status code, and there is no reassign test at all.
+- Underestimated it on the filter: the status-filter test checks every returned issue, and the SQL-injection tests caught the bug too.
+- Expected both E2E suites to catch the illegal status move (bug 3); only the unit tests did.
+
+**Learning:** a tester's memory of what a suite covers drifts as the codebase grows, and the gaps hide exactly where you feel most confident. Coverage should be checked, not remembered: planting bugs (mutation testing) showed in an afternoon what months of passing builds hadn't. Keeping a short coverage map (which layer tests which rule) and naming tests by what they actually assert ("delete removes the issue" rather than "delete an issue") would keep that picture accurate.
+
+### Insights
+1. The pyramid works, with evidence: bug 3 (a business rule) passed all 19 browser tests in both suites and was caught only by unit tests, in milliseconds, with a message naming the exact rule.
+2. Duplication isn't coverage: the AI's E2E boundary test caught bug 4, but my unit tests already did, in a fraction of the time and with a more precise failure.
+3. Gaps found in my suite: (a) the API delete test only checks the 204 and never verifies the issue is gone; (b) reassign isn't tested at any layer.
+4. The AI's blind spot is user feedback: its tests check end state (badges, persistence) but never the messages users see, so it missed bug 6.
+5. Precise assertions catch more: the SQL-injection tests (expect issues toEqual []) caught a functional bug they weren't written for.
+6. Coupling: my filter test failed on bug 6 because its setup waits for the "moved to Closed." message, so a wording change broke an unrelated test.
+7. Know what you're testing: a failed client build (unused import with noUnusedLocals) left the old containers running, and one round of results was silently stale until checked.
