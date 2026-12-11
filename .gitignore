@@ -8,3 +8,5 @@ dist/
 playwright-report/
 test-results/
 coverage/
+.playwright-mcp/
+.claude/settings.local.json
