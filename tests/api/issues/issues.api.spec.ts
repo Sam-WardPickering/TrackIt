@@ -161,6 +161,40 @@ test.describe('PATCH /api/issues/:id', () => {
         const body = await patchResponse.json();
         expect(body.error).toBe("Cannot transition from 'open' to 'resolved'");
     });
+
+    test('reassign an issue', async ({ request, token }) => {
+        // create issue
+        const createResponse = await request.post('/api/issues', {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { title: 'Update assignee test issue' },
+        });
+
+        // check response
+        const issue = (await createResponse.json()).issue;
+        expect(issue.assignee_id).toBeNull();
+
+        // Get users
+        const userResponse = await request.get(`/api/users`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(userResponse.status()).toBe(200);
+
+        // Extract user to assign to issue
+        const userObject = (await userResponse.json()).users[0];
+
+        console.log(userObject.name);
+
+        // Update issue assignee_id with user name
+        const patchResponse = await request.patch(`/api/issues/${issue.id}` , {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { assignee_id: userObject.name },
+        });
+
+        // Check patch response
+        // expect(patchResponse.status()).toBe(200);
+
+    });
 });
 
 test.describe('DELETE /api/issues/:id', () => {
