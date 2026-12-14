@@ -169,6 +169,8 @@ test.describe('PATCH /api/issues/:id', () => {
             data: { title: 'Update assignee test issue' },
         });
 
+        expect(createResponse.status()).toBe(201);
+
         // check response
         const issue = (await createResponse.json()).issue;
         expect(issue.assignee_id).toBeNull();
@@ -181,18 +183,28 @@ test.describe('PATCH /api/issues/:id', () => {
         expect(userResponse.status()).toBe(200);
 
         // Extract user to assign to issue
+        // Any valid user works; the issue starts as  unassigned
         const userObject = (await userResponse.json()).users[0];
-
-        console.log(userObject.name);
 
         // Update issue assignee_id with user name
         const patchResponse = await request.patch(`/api/issues/${issue.id}` , {
             headers: { Authorization: `Bearer ${token}` },
-            data: { assignee_id: userObject.name },
+            data: { assignee_id: userObject.id },
         });
 
-        // Check patch response
-        // expect(patchResponse.status()).toBe(200);
+        expect(patchResponse.status()).toBe(200);
+
+        // Get updated issue
+        const getResponse = await request.get(`/api/issues/${issue.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(getResponse.status()).toBe(200);
+
+        // Check issues assignee_id was updated
+        const updatedIssue = (await getResponse.json()).issue;
+
+        expect(updatedIssue.assignee_id).toBe(userObject.id);
 
     });
 });
