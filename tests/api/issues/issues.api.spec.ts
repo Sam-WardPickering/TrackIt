@@ -180,6 +180,13 @@ test.describe('DELETE /api/issues/:id', () => {
         });
 
         expect(deleteResponse.status()).toBe(204);
+
+        // verify it's actually gone
+        const getResponse = await request.get(`/api/issues/${issue.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(getResponse.status()).toBe(404);
     });
 });
 
