@@ -96,6 +96,10 @@ describe('createIssueSchema', () => {
         it('rejects a issue with title length above upper boundary', () => {
             expect(createIssueSchema.safeParse({ ...validInput, title: 'A'.repeat(121) }).success).toBe(false);
         });
+
+        it('rejects a issue with a title of only whitespaces', () => {
+            expect(createIssueSchema.safeParse({ ...validInput, title: '   ' }).success).toBe(false);
+        });
     });
 
     describe('description field validation', () => {
@@ -187,6 +191,10 @@ describe('updateIssueSchema', () => {
 
         it('rejects an issue when title is above upper boundary', () => {
             expect(updateIssueSchema.safeParse({ ...validInput, title: 'A'.repeat(121) }).success).toBe(false);
+        });
+
+        it('rejects a issue with a title of only whitespaces', () => {
+            expect(updateIssueSchema.safeParse({ ...validInput, title: '   ' }).success).toBe(false);
         });
     });
 
