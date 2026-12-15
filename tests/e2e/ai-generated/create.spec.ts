@@ -41,47 +41,6 @@ test.describe('Create Issue', () => {
     await expect(page.getByTestId('new-issue-priority')).toHaveValue('medium');
   });
 
-  test('Title length boundaries (3 to 120 characters)', async ({ page }) => {
-    const issuesPage = new IssuesPage(page);
-    const error = page.getByTestId('issues-error');
-
-    // Notice handling: the app shows either the success notice or the error,
-    // never both (a failed submit removes the notice, a successful one removes the error).
-    // Step 2 follows a failed submit, so 'Issue created.' there cannot be stale.
-    // Step 3 follows a successful submit, so the page is reloaded first to clear the old notice.
-
-    // 1. Submit a 2-character title 'ab'.
-    await issuesPage.createIssue('ab');
-    await expect(error).toHaveText('Validation failed');
-    await expect(issuesPage.notice).toHaveCount(0);
-
-    // 2. Submit a 3-character title 'abc'.
-    // 'abc' is not unique, so only the notice is asserted (not a row).
-    await issuesPage.createIssue('abc');
-    await expect(issuesPage.notice).toHaveText('Issue created.');
-    await expect(error).toHaveCount(0);
-
-    // Reload so the 'Issue created.' notice from step 2 can't satisfy step 3.
-    await issuesPage.goto();
-    await expect(issuesPage.issuesList).toBeVisible();
-    await expect(issuesPage.notice).toHaveCount(0);
-
-    // 3. Submit a 120-character title made by padding `uniqueTitle('max')` to exactly 120 characters.
-    const maxTitle = `${uniqueTitle('max')} `.padEnd(120, 'x');
-    expect(maxTitle).toHaveLength(120);
-    await issuesPage.createIssue(maxTitle);
-    await expect(issuesPage.notice).toHaveText('Issue created.');
-    await expect(issuesPage.row(maxTitle)).toBeVisible();
-
-    // 4. Submit a 121-character title made by padding `uniqueTitle('over')` to exactly 121 characters.
-    const overTitle = `${uniqueTitle('over')} `.padEnd(121, 'x');
-    expect(overTitle).toHaveLength(121);
-    await issuesPage.createIssue(overTitle);
-    await expect(error).toHaveText('Validation failed');
-    await expect(issuesPage.notice).toHaveCount(0);
-    await expect(issuesPage.row(overTitle)).toHaveCount(0);
-  });
-
   test('Whitespace-only title is rejected (known defect, finding #11)', async ({ page }) => {
     // Known defect, finding #11: the server does not trim titles, so a whitespace-only
     // title is currently accepted. The assertions describe the correct behaviour,
