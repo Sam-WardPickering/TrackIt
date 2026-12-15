@@ -199,3 +199,19 @@ Each bug planted on a throwaway branch (showdown-trial, deleted afterwards), app
 5. Precise assertions catch more: the SQL-injection tests (expect issues toEqual []) caught a functional bug they weren't written for.
 6. Coupling: my filter test failed on bug 6 because its setup waits for the "moved to Closed." message, so a wording change broke an unrelated test.
 7. Know what you're testing: a failed client build (unused import with noUnusedLocals) left the old containers running, and one round of results was silently stale until checked.
+
+## Follow-up fixes (closing the gaps the showdown found)
+
+Each fix was proven twice: it passes on the clean app, and it fails when its bug is planted again.
+
+| Fix | Gap | Proven by |
+| --- | --- | --- |
+| API delete test now fetches the issue after deleting and expects 404 | Only checked the 204 status code | Bug 1: expected 404, received 200 |
+| New API test: reassign an issue (create → PATCH assignee_id → GET → check it saved) | Reassign wasn't tested at any layer | Bug 5: expected 1, received null |
+| AI "Change status of an issue" now checks the "moved to In Progress" notice | AI tests never checked user-facing messages | Bug 6: received "…updated to In Progress." |
+| My filter test waits on the Closed badge instead of the notice | A message change broke an unrelated filter test (coupling) | Bug 6 now fails 2 tests (both about the message) instead of 3 |
+
+- Lesson from Fixes 1 and 2: verify the effect, don't trust the response. A 200/204 is the server's claim; a follow-up GET is the proof.
+- The reassign test assigns users[0] on purpose: it only needs "any valid user", because the issue starts unassigned. Finding a specific user by email would add an assumption the test doesn't need.
+- A typo in Fix 3 ("InProgress") made it fail on the clean app. Running a new check against the correct app first catches false failures before they reach CI.
+- Decoupling: a test should fail only for the thing it tests. Setup steps should wait on the most direct signal (the badge), not on incidental text (the message).
