@@ -30,6 +30,8 @@ test.describe('Status Change and Reassignment', () => {
 
     await issuesPage.changeStatus(title, 'In Progress');
 
+    await expect(issuesPage.notice).toContainText('moved to In Progress');
+
     const badge = issuesPage.row(title).getByTestId('status-badge-in_progress');
     await expect(badge).toBeVisible();
     await expect(badge).toHaveText('In Progress');
