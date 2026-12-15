@@ -28,7 +28,7 @@ export const issueStatusSchema = z.enum(['open', 'in_progress', 'resolved', 'clo
 export const issuePrioritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 
 export const createIssueSchema = z.object({
-  title: z.string().min(3, 'Title must be at least 3 characters').max(120, 'Title is too long'),
+  title: z.string().trim().min(3, 'Title must be at least 3 characters').max(120, 'Title is too long'),
   description: z.string().max(5000, 'Description is too long').default(''),
   priority: issuePrioritySchema.default('medium'),
   assignee_id: z.number().int().positive().nullable().optional(),
@@ -36,7 +36,7 @@ export const createIssueSchema = z.object({
 
 export const updateIssueSchema = z
   .object({
-    title: z.string().min(3).max(120).optional(),
+    title: z.string().trim().min(3).max(120).optional(),
     description: z.string().max(5000).optional(),
     priority: issuePrioritySchema.optional(),
     status: issueStatusSchema.optional(),

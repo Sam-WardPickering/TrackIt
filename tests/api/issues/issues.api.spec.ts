@@ -161,6 +161,52 @@ test.describe('PATCH /api/issues/:id', () => {
         const body = await patchResponse.json();
         expect(body.error).toBe("Cannot transition from 'open' to 'resolved'");
     });
+
+    test('reassign an issue', async ({ request, token }) => {
+        // create issue
+        const createResponse = await request.post('/api/issues', {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { title: 'Update assignee test issue' },
+        });
+
+        expect(createResponse.status()).toBe(201);
+
+        // check response
+        const issue = (await createResponse.json()).issue;
+        expect(issue.assignee_id).toBeNull();
+
+        // Get users
+        const userResponse = await request.get(`/api/users`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(userResponse.status()).toBe(200);
+
+        // Extract user to assign to issue
+        // Any valid user works; the issue starts as  unassigned
+        const userObject = (await userResponse.json()).users[0];
+
+        // Update issue assignee_id with user name
+        const patchResponse = await request.patch(`/api/issues/${issue.id}` , {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { assignee_id: userObject.id },
+        });
+
+        expect(patchResponse.status()).toBe(200);
+
+        // Get updated issue
+        const getResponse = await request.get(`/api/issues/${issue.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(getResponse.status()).toBe(200);
+
+        // Check issues assignee_id was updated
+        const updatedIssue = (await getResponse.json()).issue;
+
+        expect(updatedIssue.assignee_id).toBe(userObject.id);
+
+    });
 });
 
 test.describe('DELETE /api/issues/:id', () => {
@@ -180,6 +226,13 @@ test.describe('DELETE /api/issues/:id', () => {
         });
 
         expect(deleteResponse.status()).toBe(204);
+
+        // verify it's actually gone
+        const getResponse = await request.get(`/api/issues/${issue.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+
+        expect(getResponse.status()).toBe(404);
     });
 });
 

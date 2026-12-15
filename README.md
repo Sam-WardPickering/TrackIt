@@ -4,19 +4,20 @@ A full-stack issue tracker built as an **application under test** for a QA portf
 
 **What this project shows:**
 
-- 149 automated tests across unit, API, security, E2E and accessibility layers
+- 156 automated tests across unit, API, security, E2E and accessibility layers
 - A 6-job GitHub Actions pipeline, including a ZAP security scan that fails the build on new findings
-- 10 real defects found by testing (auth bugs, accessibility failures, security misconfigurations), each fixed and guarded by a test or scan
+- 11 real defects found by testing (auth bugs, accessibility failures, security misconfigurations, a validation bug), each fixed and guarded by a test or scan
+- An experiment with Playwright's AI test agents (planner, generator, healer), measured against my own suite with planted bugs: see [`docs/ai-agents.md`](docs/ai-agents.md)
 - The reasoning behind the test design (see [Decisions](#decisions)), not just the tools
 
     ┌──────────────────────────────────┐
     │ ZAP baseline scan                │  ← CI security gate
     ├──────────────────────────────────┤
-    │ E2E (14) + accessibility (3)     │  ← Playwright + axe-core, full app in Docker
+    │ E2E (18) + accessibility (3)     │  ← Playwright + axe-core, full app in Docker
     ├──────────────────────────────────┤
-    │ API (23) + security (15)         │  ← Playwright API testing
+    │ API (24) + security (15)         │  ← Playwright API testing
     ├──────────────────────────────────┤
-    │ Unit (94)                        │  ← Vitest + React Testing Library
+    │ Unit (96)                        │  ← Vitest + React Testing Library
     └──────────────────────────────────┘
 
 ## Stack
@@ -91,7 +92,7 @@ Playwright is split into two projects: `api` (no browser, `baseURL` :4000) and `
 
 ## Test suite breakdown
 
-### Unit tests — 94 tests (Vitest)
+### Unit tests — 96 tests (Vitest)
 
 | File | Tests | What it covers |
 | ---- | ----- | -------------- |
@@ -99,17 +100,17 @@ Playwright is split into two projects: `api` (no browser, `baseURL` :4000) and `
 | `permissions.test.ts` | 8 | `canEditIssue` / `canDeleteIssue` — admin, reporter, assignee, stranger |
 | `prioritySort.test.ts` | 7 | Priority weight ordering, tie-break by `updated_at`, immutability |
 | `auth.test.ts` | 8 | bcrypt hash/verify, JWT sign/verify, tampered token rejection |
-| `schemas.test.ts` | 43 | Zod validation: register, login, createIssue, updateIssue — boundary values |
+| `schemas.test.ts` | 45 | Zod validation: register, login, createIssue, updateIssue — boundary values, whitespace-only titles |
 | `PriorityBadge.test.tsx` | 4 | Renders correct label per priority level |
 | `StatusBadge.test.tsx` | 4 | Renders correct label per status |
 
-### API tests — 23 tests (Playwright)
+### API tests — 24 tests (Playwright)
 
 | File | Tests | What it covers |
 | ---- | ----- | -------------- |
 | `login.api.spec.ts` | 5 | Valid login, wrong email/password, missing fields, invalid format |
 | `register.api.spec.ts` | 5 | Happy path (unique email), duplicate, validation |
-| `issues.api.spec.ts` | 11 | CRUD, status and priority filters, legal/illegal transitions, no-auth 401, ownership 403 |
+| `issues.api.spec.ts` | 12 | CRUD (delete verified with a follow-up GET), reassign, status and priority filters, legal/illegal transitions, no-auth 401, ownership 403 |
 | `users.api.spec.ts` | 2 | Admin stats endpoint: admin 200, member 403 (RBAC) |
 
 A shared auth fixture (`tests/fixtures/auth.fixture.ts`) logs in as admin and provides the token.
@@ -123,16 +124,22 @@ A shared auth fixture (`tests/fixtures/auth.fixture.ts`) logs in as admin and pr
 
 All queries use parameterized statements, so injection payloads return auth errors — not data leaks.
 
-### E2E tests — 14 tests (Playwright, Page Object Model)
+### E2E tests — 18 tests (Playwright, Page Object Model)
 
 | Spec | Tests | What it covers |
 | ---- | ----- | -------------- |
 | `login.e2e.spec.ts` | 4 | Successful login, wrong password, empty form, protected route redirects to `/login` |
-| `issues.e2e.spec.ts` | 4 | Create, change status, filter by status, delete |
+| `issues.e2e.spec.ts` | 1 | Filter by status |
 | `register.e2e.spec.ts` | 2 | New user registers and lands on the issues list; duplicate email error |
 | `session.e2e.spec.ts` | 4 | Logout, refresh keeps the user logged in, logout after refresh, bad saved token |
+| `ai-generated/create.spec.ts` | 2 | Create with priority and assignee; whitespace-only title rejected |
+| `ai-generated/update.spec.ts` | 3 | Change status (badge, message, options, persists after reload); reassign; error shown when an update fails (blocked API request) |
+| `ai-generated/delete.spec.ts` | 1 | Delete shows the exact message and the issue stays gone after reload |
+| `ai-generated/listing.spec.ts` | 1 | HTML in a title is rendered as plain text (XSS) |
 
 Page objects live in `tests/e2e/pages/` (`LoginPage`, `RegisterPage`, `IssuesPage`). Helpers generate unique test data (`uniqueTitle()`, `uniqueEmail()`).
+
+The `ai-generated/` specs were written by Playwright's AI generator from a plan I reviewed, then kept on merit after comparing them with my hand-written versions (see [`docs/ai-agents.md`](docs/ai-agents.md)). `tests/e2e/seed.spec.ts` is the setup test the AI agents start from.
 
 ### Accessibility tests — 3 tests (axe-core)
 
@@ -144,7 +151,7 @@ The issues page is scanned only after the list has loaded, so badges and buttons
 
 ## Findings
 
-Testing found 10 real defects. Each is fixed, and each is now guarded by a test or the ZAP gate.
+Testing found 11 real defects. Each is fixed, and each is now guarded by a test or the ZAP gate.
 
 | # | Found by | Finding | Fix |
 | - | -------- | ------- | --- |
@@ -158,8 +165,9 @@ Testing found 10 real defects. Each is fixed, and each is now guarded by a test 
 | 8 | ZAP | Missing security headers on the app (CSP, anti-clickjacking, nosniff, Permissions-Policy, cross-origin isolation) | Headers added to the built app; full E2E suite used to prove the CSP didn't break anything |
 | 9 | ZAP | API sent `Access-Control-Allow-Origin: *` — any website could call it | CORS removed; the browser only calls the API through the same-origin proxy |
 | 10 | ZAP | API advertised `X-Powered-By: Express` | Header disabled |
+| 11 | AI planner (Playwright test agent) | **A title of only spaces** created a blank issue: validation counted characters before trimming them | `.trim()` before the length check in the create and update schemas; unit tests written first (failing), then the fix; the E2E test was tracked with `test.fail()` until fixed |
 
-UX note (not a defect): validation errors show a generic "Validation failed" message even though the server returns field-level detail.
+UX notes (not defects): validation errors show a generic "Validation failed" message even though the server returns field-level detail, and there's no client-side validation, so errors only appear after a round trip to the server.
 
 ## Decisions
 
@@ -171,6 +179,7 @@ UX note (not a defect): validation errors show a generic "Validation failed" mes
 - **Regression tests must fail first.** Both auth bugs were reproduced in a failing test before being fixed, then the test was run again to prove the fix.
 - **Security headers on the built app only.** The dev server is excluded because React Fast Refresh injects an inline script the CSP would block. In production these headers would normally be set at the web server or CDN.
 - **No CORS.** Every browser request goes through the client's same-origin `/api` proxy, so no other origin needs access. If the client were ever hosted on a separate domain, CORS would allow exactly that one origin.
+- **AI-generated tests are reviewed, not trusted.** The planner's plan was reviewed before anything was generated (own data, parallel-safe, one outcome per check, right layer), generated tests were kept only where they beat or added to mine, and the healer has an added rule: never weaken an assertion, and track app bugs with `test.fail()` rather than skipping them.
 - **ZAP as a gate, not a report.** Accepted alerts are recorded with reasons in `.zap/rules.tsv`; anything new fails the build. The AJAX spider (`-j`) is used because a single-page app has no plain links for the standard crawler to follow.
 
 ## CI
@@ -211,11 +220,15 @@ GitHub Actions runs **6 parallel jobs** on every push and pull request:
       api/                     Playwright API + security tests
       e2e/
         flows/                 user-journey specs
+        ai-generated/          specs written by Playwright's AI generator, reviewed and kept on merit
         accessibility/         axe-core scans
         pages/                 page objects
       fixtures/                Playwright fixtures (auth)
       helpers/                 unique test data, axe helper
       test-data/               seeded users
+    .claude/agents/            Playwright AI agent definitions (healer includes my guardrail)
+    specs/                     reviewed AI test plan
+    docs/                      testing guide, AI agents write-up and lab notebook
     docker-compose.yml         server + client
 
 ## Testing guide
@@ -226,8 +239,9 @@ See [`docs/TESTING-GUIDE.md`](docs/TESTING-GUIDE.md) for a breakdown of every te
 
 I used an AI assistant (Claude) as a mentor and code reviewer throughout. I designed and wrote the tests; several app fixes were drafted with AI help. Every change was checked by the test suite — including watching the regression tests fail before each fix.
 
+I also ran a structured experiment with Playwright's AI test agents: planning, generating and healing tests, then planting bugs to compare what their tests and mine actually catch. The results, including where the agents helped and where they needed a tester's review, are in [`docs/ai-agents.md`](docs/ai-agents.md).
+
 ## What's next
 
-- An E2E regression test proving script-like issue titles render as plain text (XSS)
 - k6 performance smoke test against the API
 - Cross-browser runs (Firefox, WebKit)
