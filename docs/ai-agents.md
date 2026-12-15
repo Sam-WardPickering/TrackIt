@@ -101,7 +101,7 @@ I planted six realistic bugs one at a time and ran every suite against each. Thi
 
 - **E2E vs E2E:** AI 4/6, mine 3/6 (it had 9 issues-page tests to my 4).
 - **Whole suite vs AI:** mine 5/6, AI 4/6. **Combined: 6/6.**
-- **The pyramid, with evidence:** bug 3 (a business rule) passed all 19 browser tests in both suites and was caught **only** by my unit tests, in milliseconds, with a message naming the exact rule.
+- **The pyramid, with evidence:** bug 3 (a business rule) passed all 24 E2E tests in both suites (14 mine, 10 AI) and was caught **only** by my unit tests, in milliseconds, with a message naming the exact rule.
 - **Duplication isn't coverage:** the AI's E2E boundary test caught bug 4, but my unit tests already had, in a fraction of the time.
 - **My predictions were 16/23 right.** I made them from memory, months after writing the lower layers, and the gaps sat exactly where I felt most confident. Coverage should be checked, not remembered.
 

@@ -192,7 +192,7 @@ Each bug planted on a throwaway branch (showdown-trial, deleted afterwards), app
 **Learning:** a tester's memory of what a suite covers drifts as the codebase grows, and the gaps hide exactly where you feel most confident. Coverage should be checked, not remembered: planting bugs (mutation testing) showed in an afternoon what months of passing builds hadn't. Keeping a short coverage map (which layer tests which rule) and naming tests by what they actually assert ("delete removes the issue" rather than "delete an issue") would keep that picture accurate.
 
 ### Insights
-1. The pyramid works, with evidence: bug 3 (a business rule) passed all 19 browser tests in both suites and was caught only by unit tests, in milliseconds, with a message naming the exact rule.
+1. The pyramid works, with evidence: bug 3 (a business rule) passed all 24 E2E tests in both suites (14 mine, 10 AI) and was caught only by unit tests, in milliseconds, with a message naming the exact rule.
 2. Duplication isn't coverage: the AI's E2E boundary test caught bug 4, but my unit tests already did, in a fraction of the time and with a more precise failure.
 3. Gaps found in my suite: (a) the API delete test only checks the 204 and never verifies the issue is gone; (b) reassign isn't tested at any layer.
 4. The AI's blind spot is user feedback: its tests check end state (badges, persistence) but never the messages users see, so it missed bug 6.
