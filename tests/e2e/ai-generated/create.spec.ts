@@ -41,12 +41,7 @@ test.describe('Create Issue', () => {
     await expect(page.getByTestId('new-issue-priority')).toHaveValue('medium');
   });
 
-  test('Whitespace-only title is rejected (known defect, finding #11)', async ({ page }) => {
-    // Known defect, finding #11: the server does not trim titles, so a whitespace-only
-    // title is currently accepted. The assertions describe the correct behaviour,
-    // so test.fail() makes this test pass while the defect exists.
-    test.fail();
-
+  test('Whitespace-only title is rejected', async ({ page }) => {
     const issuesPage = new IssuesPage(page);
 
     // 1. Enter three spaces as the title and click Add issue.
