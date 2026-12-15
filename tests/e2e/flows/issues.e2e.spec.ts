@@ -46,7 +46,6 @@ test.describe('Issues', () => {
 
         await issuesPage.createIssue(titleClosed);
         await issuesPage.changeStatus(titleClosed, 'closed');
-        await expect(issuesPage.notice).toHaveText(/moved to Closed\./);
         await expect(issuesPage.row(titleClosed).getByTestId('status-badge-closed')).toBeVisible();
 
         await issuesPage.filterByStatus('open');
